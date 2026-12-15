@@ -8,7 +8,7 @@
 - `tools/sign.mjs` 部品に署名して、配布用のファイル（`dist/`）を作る
 - `tools/check.mjs` 公開されている配信につないで、部品が動くかを確かめる
 - `.github/workflows/publish.yml` `main` が更新されたら、署名してリリースに置く
-- `.github/workflows/daily-check.yml` 毎日、部品が動くかを確かめる（失敗すると GitHub から通知が届く）
+- `.github/workflows/daily-check.yml` 部品が動くかを確かめる（手動で実行する。GitHub のサーバーからは YouTube が「bot ではないことの確認」を求めて視聴ページを読めないため、毎日の自動実行は止めている）
 
 PrismRelay は、本体に埋め込んだ公開鍵で署名を確かめられた部品だけを使います。署名の秘密鍵は、このリポジトリの Actions のシークレット（`PART_SIGNING_KEY`）にだけ置いています。
 
