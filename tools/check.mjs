@@ -101,6 +101,17 @@ async function diagnose(channelId) {
     for (const m of marks) console.log(`diagnose: ${m}: ${body.includes(m)}`);
     const ps = /"playabilityStatus":\{"status":"([A-Z_]+)"(?:,"reason":"([^"]{0,120})")?/.exec(body);
     if (ps) console.log(`diagnose: playabilityStatus ${ps[1]} ${ps[2] || ""}`);
+    const vid =
+      /"videoDetails":\{"videoId":"([\w-]{11})"/.exec(body) ||
+      /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/.exec(body);
+    console.log(`diagnose: videoId in page: ${vid ? vid[1] : "none"}`);
+    if (vid) {
+      const chat = await fetch(`https://www.youtube.com/live_chat?is_popout=1&v=${vid[1]}`, {
+        headers: { "user-agent": UA, "accept-language": "en-US,en;q=0.9" },
+      });
+      const cb = await chat.text();
+      console.log(`diagnose: live_chat status ${chat.status}, ${cb.length} bytes, continuation: ${cb.includes('"continuation"')}, not a bot: ${cb.includes("not a bot")}, INNERTUBE_API_KEY: ${cb.includes("INNERTUBE_API_KEY")}`);
+    }
   } catch (e) {
     console.log(`diagnose: fetch failed ${e && e.message}`);
   }
