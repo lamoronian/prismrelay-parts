@@ -43,7 +43,7 @@ function makeHost(allowHosts, cancel) {
         if (url.protocol !== "https:" || !allowHosts.includes(url.hostname)) {
           throw new Error(`許可されていない宛先です: ${url.hostname}`);
         }
-        const res = await fetch(url, { method, headers, body, redirect: "manual" });
+        const res = await fetch(url, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(30000) });
         if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
           url = new URL(res.headers.get("location"), url);
           if ([301, 302, 303].includes(res.status)) {
