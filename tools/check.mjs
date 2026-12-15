@@ -89,6 +89,26 @@ function makeHost(allowHosts, cancel) {
   return { host, events, statuses };
 }
 
+// What the live page looked like (no cookies are sent, so nothing private is printed)
+async function diagnose(channelId) {
+  try {
+    const res = await fetch(`https://www.youtube.com/channel/${channelId}/live`, {
+      headers: { "user-agent": UA, "accept-language": "en-US,en;q=0.9" },
+    });
+    const body = await res.text();
+    const marks = ["ytInitialPlayerResponse", "isLiveNow", "consent.youtube.com", "not a bot", "LOGIN_REQUIRED", "UNPLAYABLE"];
+    console.log(`diagnose: status ${res.status}, url ${res.url}, ${body.length} bytes`);
+    for (const m of marks) console.log(`diagnose: ${m}: ${body.includes(m)}`);
+    const ps = /"playabilityStatus":\{"status":"([A-Z_]+)"(?:,"reason":"([^"]{0,120})")?/.exec(body);
+    if (ps) console.log(`diagnose: playabilityStatus ${ps[1]} ${ps[2] || ""}`);
+  } catch (e) {
+    console.log(`diagnose: fetch failed ${e && e.message}`);
+  }
+}
+
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
 const ids = readdirSync(join(root, "parts")).sort();
 for (const id of ids) {
   const { mod } = await loadPart(id);
@@ -120,7 +140,10 @@ try {
 } catch (e) {
   if (String(e && e.message) !== "cancelled") fail(`run threw: ${e && e.stack}`);
 }
-if (result) fail(`run ended early: ${JSON.stringify(result)}`);
+if (result) {
+  await diagnose(resolved.channelId);
+  fail(`run ended early: ${JSON.stringify(result)}`);
+}
 if (!statuses.some((s) => s.phase === "connected")) fail("never connected");
 const comments = events.filter((e) => e.type === "comment");
 if (comments.length === 0) fail("no comments");
