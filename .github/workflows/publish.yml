@@ -1,0 +1,31 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+    paths: ["parts/**", "tools/sign.mjs"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load parts
+        run: node tools/check.mjs --offline
+      - name: Sign
+        run: node tools/sign.mjs
+        env:
+          PART_SIGNING_KEY: ${{ secrets.PART_SIGNING_KEY }}
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="parts-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$tag" dist/* --title "$tag" --notes "Signed parts" --latest
